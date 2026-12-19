@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from roadqa.segments_adapter import SegmentsAdapter, SegmentsAPIError
 
@@ -41,6 +42,21 @@ class SegmentsAdapterTests(unittest.TestCase):
             adapter.dataset("owner/dataset")
         self.assertEqual(error.exception.status_code, 503)
         self.assertIn("rate limit", str(error.exception))
+
+    def test_sdk_initialization_errors_are_translated(self):
+        from segments.exceptions import APILimitError, AuthenticationError
+
+        with patch("segments.SegmentsClient", side_effect=AuthenticationError("invalid key")):
+            with self.assertRaises(SegmentsAPIError) as auth_error:
+                SegmentsAdapter(api_key="test-key")
+        self.assertEqual(auth_error.exception.status_code, 502)
+        self.assertIn("AuthenticationError", str(auth_error.exception))
+
+        with patch("segments.SegmentsClient", side_effect=APILimitError("request limit")):
+            with self.assertRaises(SegmentsAPIError) as limit_error:
+                SegmentsAdapter(api_key="test-key")
+        self.assertEqual(limit_error.exception.status_code, 503)
+        self.assertIn("rate limit", str(limit_error.exception))
 
 
 if __name__ == "__main__":

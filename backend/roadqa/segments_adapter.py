@@ -34,9 +34,17 @@ class SegmentsAdapter:
             raise SegmentsUnavailable("No API key configured")
         try:
             from segments import SegmentsClient  # official SDK
+            from segments.exceptions import APILimitError, SegmentsError
         except ImportError as e:
             raise SegmentsUnavailable("segments-ai SDK not installed") from e
-        self._client = SegmentsClient(key)
+        try:
+            self._client = SegmentsClient(key)
+        except APILimitError as e:
+            raise SegmentsAPIError("Segments.ai API rate limit reached; retry after a delay", 503) from e
+        except SegmentsError as e:
+            raise SegmentsAPIError(
+                f"Segments.ai API request failed ({type(e).__name__})"
+            ) from e
         self._min = min_interval_s
         self._last = 0.0
 

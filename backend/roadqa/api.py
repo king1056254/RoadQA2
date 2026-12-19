@@ -181,8 +181,8 @@ def validate_segments_sample(dataset: str, sample_uuid: str, labelset: str = "gr
 @app.post("/api/segments/dataset-review")
 def review_segments_dataset(req: DatasetReviewRequest, _: None = Depends(require_engine_token)):
     from .segments_label import normalize_label
-    adapter = SegmentsAdapter()
     try:
+        adapter = SegmentsAdapter()
         schema = adapter.dataset(req.dataset)
         samples = adapter.samples(req.dataset, page=req.page, per_page=req.per_page)
         reports = []

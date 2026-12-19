@@ -124,6 +124,15 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(body["sample_count"], 1)
         self.assertIn(body["reports"][0]["verdict"], {"NOT IMPLEMENTED", "NEEDS REVIEW", "PASS", "WARNING", "FAIL"})
 
+    def test_dataset_review_reports_missing_segments_key_as_service_unavailable(self):
+        with patch.dict(os.environ, {"SEGMENTS_API_KEY": ""}):
+            response = self.client.post("/api/segments/dataset-review", json={
+                "dataset": "owner/data", "batch": 119, "labelset": "ground-truth",
+                "page": 1, "per_page": 100,
+            })
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("No API key configured", response.json()["detail"])
+
     def test_direct_segments_label_fetch_uses_live_dataset_schema(self):
         with patch("roadqa.api.SegmentsAdapter", FakeAdapter):
             response = self.client.get("/api/segments/validate", params={
